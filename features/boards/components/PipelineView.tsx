@@ -49,6 +49,8 @@ interface PipelineViewProps {
   setStatusFilter: (filter: 'open' | 'won' | 'lost' | 'all') => void;
   period: PeriodFilter;
   setPeriod: (period: PeriodFilter) => void;
+  customRange: { start: string; end: string };
+  setCustomRange: (range: { start: string; end: string }) => void;
   draggingId: string | null;
   selectedDealId: string | null;
   setSelectedDealId: (id: string | null) => void;
@@ -121,6 +123,8 @@ interface PipelineViewProps {
   setStatusFilter,
   period,
   setPeriod,
+  customRange,
+  setCustomRange,
   draggingId,
   selectedDealId,
   setSelectedDealId,
@@ -176,6 +180,8 @@ interface PipelineViewProps {
   setStatusFilter,
   period,
   setPeriod,
+  customRange,
+  setCustomRange,
   draggingId,
   selectedDealId,
   setSelectedDealId,
@@ -234,6 +240,8 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
   setStatusFilter,
   period,
   setPeriod,
+  customRange,
+  setCustomRange,
   draggingId,
   selectedDealId,
   setSelectedDealId,
@@ -341,6 +349,8 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             setStatusFilter={setStatusFilter}
             period={period}
             setPeriod={setPeriod}
+            customRange={customRange}
+            setCustomRange={setCustomRange}
             onNewDeal={() => setIsCreateModalOpen(true)}
           />
 

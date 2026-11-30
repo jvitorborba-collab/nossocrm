@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Plus, Search, LayoutGrid, Table as TableIcon, User, Settings, Lightbulb, Download, Calendar } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,8 @@ interface KanbanHeaderProps {
     setStatusFilter: (filter: 'open' | 'won' | 'lost' | 'all') => void;
     period: PeriodFilter;
     setPeriod: (period: PeriodFilter) => void;
+    customRange: { start: string; end: string };
+    setCustomRange: (range: { start: string; end: string }) => void;
     onNewDeal: () => void;
 }
 
@@ -45,6 +47,7 @@ interface KanbanHeaderProps {
     ownerFilter, setOwnerFilter,
     statusFilter, setStatusFilter,
     period, setPeriod,
+    customRange, setCustomRange,
     onNewDeal
 } - Parâmetro `{
     boards,
@@ -59,10 +62,17 @@ interface KanbanHeaderProps {
     ownerFilter, setOwnerFilter,
     statusFilter, setStatusFilter,
     period, setPeriod,
+    customRange, setCustomRange,
     onNewDeal
 }`.
  * @returns {Element} Retorna um valor do tipo `Element`.
  */
+/** Data local no formato YYYY-MM-DD (o <input type="date"> usa esse formato). */
+function toLocalISODate(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
     boards,
     activeBoard,
@@ -76,8 +86,12 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
     ownerFilter, setOwnerFilter,
     statusFilter, setStatusFilter,
     period, setPeriod,
+    customRange, setCustomRange,
     onNewDeal
 }) => {
+    // Modo "Escolher data": mostra os campos de data (um dia ou um intervalo).
+    const [customMode, setCustomMode] = useState<boolean>(Boolean(customRange.start || customRange.end));
+
     return (
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
             <div className="flex items-center gap-4 w-full sm:w-auto flex-wrap">
@@ -202,8 +216,21 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
 
                 <div className="relative">
                     <select
-                        value={period}
-                        onChange={(e) => setPeriod(e.target.value as PeriodFilter)}
+                        value={customMode ? 'custom' : period}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            if (value === 'custom') {
+                                // Começa no dia de hoje; o usuário troca a data (um dia ou um intervalo).
+                                const today = toLocalISODate(new Date());
+                                setCustomMode(true);
+                                setPeriod('all');
+                                if (!customRange.start && !customRange.end) setCustomRange({ start: today, end: today });
+                            } else {
+                                setCustomMode(false);
+                                setCustomRange({ start: '', end: '' });
+                                setPeriod(value as PeriodFilter);
+                            }
+                        }}
                         aria-label="Filtrar por data da última atividade"
                         title="Data da última atividade do negócio"
                         className="pl-3 pr-8 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-white/5 text-sm outline-none focus:ring-2 focus:ring-primary-500 dark:text-white backdrop-blur-sm appearance-none cursor-pointer"
@@ -211,9 +238,40 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                         {(Object.keys(PERIOD_LABELS) as PeriodFilter[]).map((key) => (
                             <option key={key} value={key}>{PERIOD_LABELS[key]}</option>
                         ))}
+                        <option value="custom">Escolher data…</option>
                     </select>
                     <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                 </div>
+
+                {customMode && (
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        <input
+                            type="date"
+                            value={customRange.start}
+                            max={customRange.end || undefined}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                if (!v) return;
+                                setCustomRange({ start: v, end: customRange.end && customRange.end >= v ? customRange.end : v });
+                            }}
+                            aria-label="Data inicial (última atividade)"
+                            className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-white/5 text-sm outline-none focus:ring-2 focus:ring-primary-500 dark:text-white"
+                        />
+                        <span>até</span>
+                        <input
+                            type="date"
+                            value={customRange.end}
+                            min={customRange.start || undefined}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                if (!v) return;
+                                setCustomRange({ start: customRange.start && customRange.start <= v ? customRange.start : v, end: v });
+                            }}
+                            aria-label="Data final (última atividade)"
+                            className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-white/5 text-sm outline-none focus:ring-2 focus:ring-primary-500 dark:text-white"
+                        />
+                    </div>
+                )}
 
                 <div className="relative">
                     <select

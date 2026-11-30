@@ -129,6 +129,9 @@ export const useBoardsController = () => {
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'mine'>('all');
   const [statusFilter, setStatusFilter] = useState<'open' | 'won' | 'lost' | 'all'>('open');
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
+  // Intervalo escolhido à mão (YYYY-MM-DD, dia local) — permite analisar um dia específico.
+  // Quando preenchido, vale no lugar do período pré-definido e usa a data da última atividade.
+  const [customRange, setCustomRange] = useState({ start: '', end: '' });
   // Filtro de período (mesmas opções da Visão Geral). Aplica sobre a data da última atividade do negócio.
   const [period, setPeriod] = useState<PeriodFilter>('all');
 
@@ -371,6 +374,11 @@ export const useBoardsController = () => {
       startTime = range.start.getTime();
       endTime = range.end.getTime();
     }
+    const customActive = !!(customRange.start || customRange.end);
+    if (customActive) {
+      startTime = customRange.start ? new Date(`${customRange.start}T00:00:00`).getTime() : null;
+      endTime = customRange.end ? new Date(`${customRange.end}T23:59:59.999`).getTime() : null;
+    }
     return deals.filter(l => {
       if (
         !(l.title || '').toLowerCase().includes(searchLower) &&
@@ -385,7 +393,7 @@ export const useBoardsController = () => {
       if (statusFilter === 'lost') return l.isLost;
       return true;
     });
-  }, [deals, searchTerm, ownerFilter, dateRange.start, dateRange.end, period, statusFilter, profile?.id]);
+  }, [deals, searchTerm, ownerFilter, dateRange.start, dateRange.end, customRange.start, customRange.end, period, statusFilter, profile?.id]);
 
   // Filtering Logic
   const filteredDeals = useMemo(() => {
@@ -410,6 +418,11 @@ export const useBoardsController = () => {
       startTime = range.start.getTime();
       endTime = range.end.getTime();
     }
+    const customActive = !!(customRange.start || customRange.end);
+    if (customActive) {
+      startTime = customRange.start ? new Date(`${customRange.start}T00:00:00`).getTime() : null;
+      endTime = customRange.end ? new Date(`${customRange.end}T23:59:59.999`).getTime() : null;
+    }
 
     return deals.filter(l => {
       // Search: usa searchLower pré-computado
@@ -424,7 +437,7 @@ export const useBoardsController = () => {
       // Com o filtro de período ativo usa a data da última atividade (última alteração do
       // negócio: mudança de etapa, edição, venda...). Sem ele, mantém a data de criação.
       const dateRef = new Date(
-        (period !== 'all' ? l.updatedAt || l.createdAt : l.createdAt)
+        (period !== 'all' || customActive ? l.updatedAt || l.createdAt : l.createdAt)
       ).getTime();
       let matchesDate = true;
       if (startTime !== null) {
@@ -476,6 +489,8 @@ export const useBoardsController = () => {
     ownerFilter,
     dateRange.start,      // Apenas as propriedades usadas do dateRange
     dateRange.end,
+    customRange.start,
+    customRange.end,
     period,
     statusFilter,
     profile?.id,          // Apenas as propriedades usadas do profile
@@ -913,6 +928,8 @@ export const useBoardsController = () => {
     setDateRange,
     period,
     setPeriod,
+    customRange,
+    setCustomRange,
 
     draggingId,
     selectedDealId,
